@@ -38,6 +38,8 @@ main() {
         fi
     }
     fail() { echo "✗ $1"; notify "$1 – Log: ~/Library/Logs/vorssaint-fork/update.log"; exit 1; }
+    # Any other failing command also ends here, so a run never fails silently.
+    trap 'fail "Abbruch in Zeile $LINENO"' ERR
 
     git -C "$repo" fetch --quiet upstream || fail "Upstream-Fetch fehlgeschlagen"
     git -C "$repo" fetch --quiet origin || fail "Origin-Fetch fehlgeschlagen"
@@ -47,7 +49,9 @@ main() {
     fi
     cd "$worktree"
     git merge --abort >/dev/null 2>&1 || true
-    git checkout --quiet -B personal upstream/main
+    # The build worktree belongs to this script: local edits there are
+    # discarded rather than blocking the update.
+    git checkout --quiet --force -B personal upstream/main
     git reset --quiet --hard upstream/main
     git clean -fdq -e build
 
