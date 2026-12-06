@@ -49,6 +49,12 @@ if (( DEV )); then
     BUILD_VARIANT_FLAGS=(-D VORSSAINT_DEVELOPMENT)
     APP_OPTIMIZATION_FLAGS=(-Onone)
     BUILD_CONFIGURATION="debug"
+    # Fork only: the personal daily build keeps the Developer identity (own
+    # bundle id, no self-update over it) but is optimized like a release.
+    if [[ "${VORSSAINT_FORK_OPTIMIZE:-0}" == "1" ]]; then
+        APP_OPTIMIZATION_FLAGS=(-O)
+        BUILD_CONFIGURATION="release"
+    fi
 else
     APP_NAME="Vorssaint"
     EXECUTABLE="Vorssaint"
