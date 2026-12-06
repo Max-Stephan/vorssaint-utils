@@ -2,5 +2,5 @@
 # Format: <branch on origin> <upstream PR number or ->
 # A branch whose PR is merged upstream is skipped automatically.
 fork/tooling -
-feat/notch-trackpad-swipe -
-feat/notch-downloads-drag -
+feat/notch-trackpad-swipe 4805
+feat/notch-downloads-drag 4806
