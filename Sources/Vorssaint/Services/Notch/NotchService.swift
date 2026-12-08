@@ -3990,8 +3990,12 @@ final class NotchService: ObservableObject {
         let base = baseGeometry(for: screen)
         let primaryTop = NSScreen.screens.first?.frame.maxY ?? base.screen.maxY
         let window = panel?.windowNumber ?? -1
+        // The copy at home sits where the island would rest; counted as a
+        // status item it would take its own wings away on every app switch.
+        let copy = Set([mirrors[homeID]?.host.panel.windowNumber].compactMap { $0 }.filter { $0 > 0 })
         menuSpaceQueue.async { [weak self] in
-            let room = NotchMenuBarSpace.measure(pid: pid, geometry: base, primaryTop: primaryTop, ownWindow: window)
+            let room = NotchMenuBarSpace.measure(pid: pid, geometry: base, primaryTop: primaryTop, ownWindow: window,
+                                                 otherOwnWindows: copy)
             DispatchQueue.main.async { self?.applyHomeMenuSpace(room, generation: generation) }
         }
     }
@@ -4311,7 +4315,11 @@ final class NotchService: ObservableObject {
         let targetID = target.map { screens[$0].notchDisplayID }
         guard targetID != visitingDisplayID else { return }
         let leavesHome = visitingDisplayID == nil
-        if leavesHome { homeSideRoom = geometry.compactSideRoom }
+        if leavesHome {
+            homeSideRoom = geometry.compactSideRoom
+            // A measurement from an earlier visit must not replace this one.
+            homeMenuSpaceGeneration += 1
+        }
         // The opening replaces a peek; the copy left behind shows the island closed.
         if peeking { peeking = false }
         visitingDisplayID = targetID

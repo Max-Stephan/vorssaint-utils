@@ -3274,6 +3274,10 @@ enum NotchTests {
         let overflow = NotchMenuBarLayout.completeFrames([0, 1], limit: 1) { _ in primaryStatus }
         suite.expect(partial == nil && overflow == nil, "an unreadable or over-limit item cannot silently free its space")
         let probeGeometry = NotchGeometry(screen: menuScreen, safeAreaTop: 32, cameraWidth: 180, menuBarHeight: 32)
+        suite.expect(NotchMenuBarSpace.isOwn(7, ownWindow: 7, otherOwnWindows: [])
+                     && NotchMenuBarSpace.isOwn(9, ownWindow: 7, otherOwnWindows: [9])
+                     && !NotchMenuBarSpace.isOwn(8, ownWindow: 7, otherOwnWindows: [9]),
+                     "the copy resting at home while the island visits is never measured as a status item")
         suite.expect(NotchMenuBarSpace.measure(pid: getpid(), geometry: probeGeometry, primaryTop: 956,
                                                ownWindow: -1, hasAccessibility: { false }) == nil,
                      "an unavailable AX grant leaves the island without menu clearance")
