@@ -295,6 +295,8 @@ enum NotchPresentationRefreshContract {
         @discardableResult func toggleMusicStripSong() -> Bool { musicStripToggles += 1; return true }
         func syncHiddenHoverMonitoring() {}
         func schedulePointerFollow() {}
+        func scheduleReturnHome() {}
+        var visitingDisplayID: CGDirectDisplayID?
         func syncMirrors() {}
         var mirrorHeldForArrival: CGDirectDisplayID?
         func finishMusicDeparture() {

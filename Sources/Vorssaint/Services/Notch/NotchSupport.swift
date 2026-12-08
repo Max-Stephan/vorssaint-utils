@@ -108,7 +108,9 @@ struct NotchClipboardPastePress: Equatable {
 enum NotchDisplay: String, CaseIterable {
     /// `pointer` moves the closed island to the display the pointer is on.
     /// `all` does too, and every other display shows the closed island.
-    case automatic, builtIn, main, pointer, all
+    /// `openAtPointer` rests where `automatic` does, but opens on the display
+    /// the pointer is on and leaves nothing behind there once it closes.
+    case automatic, builtIn, main, pointer, all, openAtPointer
 }
 
 /// How the island meets the top of a display without a camera housing: a
@@ -2185,28 +2187,55 @@ enum NotchSupport {
     /// never has one, so that choice keeps the main display. The pointer
     /// choice takes the display it last followed the pointer to, if any, and
     /// so does the choice of every display for the island that responds.
+    /// Opening at the pointer rests as automatic does and takes the display
+    /// the island is visiting while it is open there.
     static func screenIndex(preference: NotchDisplay, builtIn: [Bool], notched: [Bool], main: Int,
-                            pointer: Int? = nil, hasLid: Bool = true) -> Int? {
+                            pointer: Int? = nil, visiting: Int? = nil, hasLid: Bool = true) -> Int? {
         guard !builtIn.isEmpty, builtIn.count == notched.count else { return nil }
         let fallback = builtIn.indices.contains(main) ? main : 0
         switch preference {
         case .main: return fallback
         case .builtIn: return builtIn.firstIndex(of: true) ?? (hasLid ? nil : fallback)
-        case .automatic:
+        case .automatic, .openAtPointer:
+            if preference == .openAtPointer, let visiting, builtIn.indices.contains(visiting) { return visiting }
             return builtIn.indices.first { builtIn[$0] && notched[$0] }
                 ?? notched.firstIndex(of: true) ?? fallback
         case .pointer, .all: return pointer.flatMap { builtIn.indices.contains($0) ? $0 : nil } ?? fallback
         }
     }
 
+    /// The display an island opening now visits: the pointer's, when the
+    /// choice opens at the pointer and that is not the display it rests on.
+    static func visitIndex(preference: NotchDisplay, builtIn: [Bool], notched: [Bool], main: Int,
+                           pointer: Int?, hasLid: Bool = true) -> Int? {
+        guard preference == .openAtPointer, let pointer, builtIn.indices.contains(pointer),
+              let home = screenIndex(preference: preference, builtIn: builtIn, notched: notched, main: main,
+                                     hasLid: hasLid),
+              pointer != home else { return nil }
+        return pointer
+    }
+
+    /// Whether `display` shows a copy of the closed island. On every display,
+    /// each one the island is not on does, and so does the one it is arriving
+    /// on until it gets there. Opening at the pointer, only the display it
+    /// rests on does, while the island is away visiting another or on its way
+    /// back; a visited display never keeps a closed island.
+    static func showsCopy(display: UInt32, island: UInt32?, heldForArrival: UInt32?, allDisplays: Bool,
+                          home: UInt32?, visiting: UInt32?) -> Bool {
+        if allDisplays { return display != island || display == heldForArrival }
+        guard let home, display == home else { return false }
+        return visiting != nil && visiting != home || heldForArrival == home
+    }
+
     /// Whether the island can rest on a display without a notch, where the
     /// shape chosen for those displays shows. The pointer can take it to any
     /// display; otherwise the chosen display decides, and one with a camera,
     /// or a built-in screen closed under its lid, keeps it off all of them.
+    /// Opening at the pointer shows it open on any display.
     static func reachesDisplayWithoutNotch(preference: NotchDisplay, builtIn: [Bool], notched: [Bool], main: Int,
                                            hasLid: Bool = true) -> Bool {
         guard notched.contains(false) else { return false }
-        if preference == .pointer || preference == .all { return true }
+        if preference == .pointer || preference == .all || preference == .openAtPointer { return true }
         guard let index = screenIndex(preference: preference, builtIn: builtIn, notched: notched, main: main,
                                       hasLid: hasLid) else { return false }
         return !notched[index]
@@ -2869,6 +2898,14 @@ struct NotchGeometry: Equatable {
         // Match the flipped native view: the top edge belongs to the island.
         return CGRect(origin: .zero, size: size).contains(
             CGPoint(x: point.x - frame.minX, y: frame.maxY - point.y))
+    }
+
+    /// Where the closed island would sit on a display that shows none, from
+    /// the top edge down, so a pointer pushed against the edge above a
+    /// floating capsule reaches it too.
+    var restingPlace: CGRect {
+        let frame = frame(for: collapsed)
+        return CGRect(x: frame.minX, y: frame.minY, width: frame.width, height: screen.maxY - frame.minY)
     }
 }
 
