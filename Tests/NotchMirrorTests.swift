@@ -116,6 +116,7 @@ enum NotchMirrorContract {
         var visitingDisplayID: CGDirectDisplayID?
         var homeDisplayID: CGDirectDisplayID? = 1
         var homeSideRoom: CGFloat?
+        var homeMenuSpaceGeneration = 0
         var windowHost: Host? = Host()
         var mirrorHeldForArrival: CGDirectDisplayID?
         var displayID: CGDirectDisplayID? = 1
@@ -498,6 +499,18 @@ enum NotchMirrorContract {
         suite.expect(home?.model.shown == true && home?.host.presented.count == 1
                      && service.mirrors[2]?.model.shown != true && service.mirrors[3]?.model.shown != true,
                      "the visited display gets no copy, and the copy at home stays as it was")
+
+        // Another app's menus at home, measured during the visit, reshape the copy.
+        service.homeMenuSpaceGeneration = 2
+        service.applyHomeMenuSpace(300, generation: 1)
+        suite.expect(home?.model.geometry.compactSideRoom == 120 && home?.host.presented.count == 1,
+                     "a measurement overtaken by a newer one leaves the copy alone")
+        service.applyHomeMenuSpace(nil, generation: 2)
+        suite.expect(home?.model.shown == true && home?.model.geometry.compactSideRoom == nil
+                     && home?.host.presented.count == 2,
+                     "menus that leave no room at home take the copy's wings, leaving the camera covered")
+        service.applyHomeMenuSpace(120, generation: 2)
+        suite.expect(home?.model.geometry.compactSideRoom == 120, "room coming back at home restores the copy's wings")
 
         // A click on the copy brings the island home and opens it there at once.
         service.expanded = true

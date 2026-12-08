@@ -2215,6 +2215,30 @@ enum NotchSupport {
         return pointer
     }
 
+    /// Whether an opening takes the island to the pointer's display. It
+    /// leaves from rest, and from a peek, which the opening replaces anyway;
+    /// an open page, a notice or anything the island holds keeps it in place.
+    static func visitsOnOpening(expanded: Bool, peeking: Bool, notice: Bool, holds: Bool) -> Bool {
+        !expanded && !notice && !holds
+    }
+
+    /// Whether the pointer resting on the island opens it. In full screen,
+    /// where the island hides, only the separate full-screen choice does.
+    static func hoverOpens(inFullscreen: Bool, openOnHover: Bool, hoverInFullscreen: Bool) -> Bool {
+        inFullscreen ? hoverInFullscreen : openOnHover
+    }
+
+    /// What the pointer at the top of a visited display may do there. A
+    /// menu that is open, or a status item under the pointer, keeps the
+    /// island away. A bar it may not cover is measured first: the island
+    /// opens only where that display's menus would leave it room to rest.
+    enum VisitEdge: Equatable { case opens, stays, measuresMenus }
+
+    static func visitEdge(menuOpen: Bool, overStatusItem: Bool, menuBar: Bool, coversMenus: Bool) -> VisitEdge {
+        if menuOpen || overStatusItem { return .stays }
+        return menuBar && !coversMenus ? .measuresMenus : .opens
+    }
+
     /// Whether `display` shows a copy of the closed island. On every display,
     /// each one the island is not on does, and so does the one it is arriving
     /// on until it gets there. Opening at the pointer, only the display it

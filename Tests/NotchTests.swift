@@ -3776,6 +3776,25 @@ enum NotchTests {
                      && !NSMouseInRect(CGPoint(x: restingPlace.midX, y: restingFrame.minY - 2), restingPlace, false)
                      && !NSMouseInRect(CGPoint(x: restingPlace.maxX + 2, y: capsuleDisplay.screen.maxY - 0.5), restingPlace, false),
                "the pointer pushed against the top edge above a floating capsule's place reaches it, and nothing beside or below")
+        suite.expect(NotchSupport.visitsOnOpening(expanded: false, peeking: true, notice: false, holds: false)
+                     && NotchSupport.visitsOnOpening(expanded: false, peeking: false, notice: false, holds: false),
+               "an explicit opening leaves a peek behind for the pointer's display, as it does a closed island")
+        suite.expect(!NotchSupport.visitsOnOpening(expanded: true, peeking: false, notice: false, holds: false)
+                     && !NotchSupport.visitsOnOpening(expanded: false, peeking: false, notice: true, holds: false)
+                     && !NotchSupport.visitsOnOpening(expanded: false, peeking: true, notice: false, holds: true),
+               "an open page, a notice, or a capture or drag the island holds keeps it where it is")
+        suite.expect(NotchSupport.hoverOpens(inFullscreen: false, openOnHover: true, hoverInFullscreen: false)
+                     && !NotchSupport.hoverOpens(inFullscreen: true, openOnHover: true, hoverInFullscreen: false)
+                     && NotchSupport.hoverOpens(inFullscreen: true, openOnHover: false, hoverInFullscreen: true)
+                     && !NotchSupport.hoverOpens(inFullscreen: false, openOnHover: false, hoverInFullscreen: true),
+               "in full screen only the full-screen hover choice opens the island, on the desktop only the desktop's")
+        suite.expect(NotchSupport.visitEdge(menuOpen: true, overStatusItem: false, menuBar: false, coversMenus: true) == .stays
+                     && NotchSupport.visitEdge(menuOpen: false, overStatusItem: true, menuBar: false, coversMenus: true) == .stays,
+               "an open menu or a status item under the pointer keeps a visited display's island away")
+        suite.expect(NotchSupport.visitEdge(menuOpen: false, overStatusItem: false, menuBar: true, coversMenus: false) == .measuresMenus
+                     && NotchSupport.visitEdge(menuOpen: false, overStatusItem: false, menuBar: true, coversMenus: true) == .opens
+                     && NotchSupport.visitEdge(menuOpen: false, overStatusItem: false, menuBar: false, coversMenus: false) == .opens,
+               "a bar the island may not cover is measured first; one it may cover, or none, lets it open")
         let openAtPointerBackup: [String: Any] = [
             SettingsBackupSupport.formatVersionKey: SettingsBackupSupport.formatVersion,
             SettingsBackupSupport.settingsKey: [DefaultsKey.notchDisplay: NotchDisplay.openAtPointer.rawValue],
