@@ -18,8 +18,9 @@
 
 main() {
     set -euo pipefail
-    local repo="${VORSSAINT_FORK_REPO:-$HOME/Desktop/vorssaint-utils}"
-    local worktree="${VORSSAINT_FORK_WORKTREE:-$HOME/.local/share/vorssaint-fork/build}"
+    # A clone of its own, outside ~/Desktop: macOS refuses background jobs
+    # access to the Desktop, and the working checkout may move.
+    local clone="${VORSSAINT_FORK_CLONE:-$HOME/.local/share/vorssaint-fork/build}"
     local log_dir="$HOME/Library/Logs/vorssaint-fork"
     local dry_run=0
     [[ "${1:-}" == "--dry-run" ]] && dry_run=1
@@ -41,15 +42,16 @@ main() {
     # Any other failing command also ends here, so a run never fails silently.
     trap 'fail "Abbruch in Zeile $LINENO"' ERR
 
-    git -C "$repo" fetch --quiet upstream || fail "Upstream-Fetch fehlgeschlagen"
-    git -C "$repo" fetch --quiet origin || fail "Origin-Fetch fehlgeschlagen"
-    if [[ ! -e "$worktree/.git" ]]; then
-        mkdir -p "$(dirname "$worktree")"
-        git -C "$repo" worktree add --quiet --detach "$worktree" upstream/main
+    if [[ ! -e "$clone/.git" ]]; then
+        mkdir -p "$(dirname "$clone")"
+        git clone --quiet https://github.com/Max-Stephan/vorssaint-utils.git "$clone" || fail "Klonen fehlgeschlagen"
+        git -C "$clone" remote add upstream https://github.com/vorssaint/vorssaint-utils.git
     fi
-    cd "$worktree"
+    cd "$clone"
+    git fetch --quiet upstream || fail "Upstream-Fetch fehlgeschlagen"
+    git fetch --quiet origin || fail "Origin-Fetch fehlgeschlagen"
     git merge --abort >/dev/null 2>&1 || true
-    # The build worktree belongs to this script: local edits there are
+    # The build clone belongs to this script: local edits there are
     # discarded rather than blocking the update.
     git checkout --quiet --force -B personal upstream/main
     git reset --quiet --hard upstream/main

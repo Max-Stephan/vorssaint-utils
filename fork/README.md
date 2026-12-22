@@ -18,9 +18,10 @@ features are on top until upstream merges them.
 | [`de.kalkuel.vorssaint-fork-update.plist`](de.kalkuel.vorssaint-fork-update.plist) | Weekly LaunchAgent, installed at `~/Library/LaunchAgents/`. |
 | `build.sh` (`VORSSAINT_FORK_OPTIMIZE`) | Builds the Developer variant optimized (`-O`) instead of `-Onone`. |
 
-- **Build worktree:** `~/.local/share/vorssaint-fork/build` (a git worktree of
-  `~/Desktop/vorssaint-utils`), so the weekly build never touches the working
-  checkout.
+- **Build clone:** `~/.local/share/vorssaint-fork/build`, a clone of its own.
+  It must stay outside `~/Desktop`: macOS refuses background jobs access there,
+  so a git worktree of a checkout on the Desktop fails in the LaunchAgent
+  (Dec 14 and 21, 2026). The weekly build never touches the working checkout.
 - **Signing:** the stable local identity *Vorssaint Utils Signing* (created by
   `Tools/setup-signing.sh`), so macOS permission grants survive rebuilds. No
   Apple Developer ID or notarization is needed for a build on this Mac.
